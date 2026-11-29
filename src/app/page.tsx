@@ -352,9 +352,18 @@ export default function StickyBoardPage() {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        const resJson = await res.json().catch(() => ({}));
         localStorage.removeItem('sticky_pending_sync');
         setPendingSync(false);
-        if (!silent) showToast(`☁️ クラウド共有保存完了（工番: ${cfg.activeProjectCode}）`);
+        if (resJson?.data?.notes && Array.isArray(resJson.data.notes)) {
+          setNotes(resJson.data.notes);
+          try { localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(resJson.data.notes)); } catch {}
+        }
+        if (resJson?.conflictCount > 0) {
+          showToast(`⚠️ 他端末の更新と競合したため【競合コピー】を ${resJson.conflictCount} 件作成しました`);
+        } else if (!silent) {
+          showToast(`☁️ クラウド共有保存完了（工番: ${cfg.activeProjectCode}）`);
+        }
       } else {
         localStorage.setItem('sticky_pending_sync', '1');
         setPendingSync(true);

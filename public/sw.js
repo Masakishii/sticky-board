@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sticky-board-offline-v1';
+const CACHE_NAME = 'sticky-board-offline-v2';
 const CORE_ASSETS = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
