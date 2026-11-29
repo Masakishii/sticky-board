@@ -1,0 +1,17 @@
+{
+  "name": "現場・業務 付箋ボード",
+  "short_name": "付箋ボード",
+  "description": "工番連携・AI相棒・裏メモ対応の現場付箋ボード",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

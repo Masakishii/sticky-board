@@ -231,6 +231,8 @@ export default function StickyBoardPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [pendingSync, setPendingSync] = useState(false);
   const [isSendingSns, setIsSendingSns] = useState(false);
   const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
 
@@ -275,8 +277,38 @@ export default function StickyBoardPage() {
       }
     } catch {}
 
+    // PWA Service Worker 登録（圏外起動用）
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // 電波状態監視 ＆ 復帰時の自動クラウド同期
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    const hasPending = localStorage.getItem('sticky_pending_sync') === '1';
+    setPendingSync(hasPending);
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      if (localStorage.getItem('sticky_pending_sync') === '1') {
+        showToast('📶 電波が復帰しました！未送信の付箋を自動同期します...');
+        pushToCloud(false);
+      }
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      showToast('📵 電波が切れました（編集は端末に自動保存されます）');
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     fetchFromCloud(loadedCfg, true);
     syncProjectsFromMaster(loadedCfg, true);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -319,11 +351,19 @@ export default function StickyBoardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (res.ok && !silent) {
-        showToast(`☁️ クラウド共有保存完了（工番: ${cfg.activeProjectCode}）`);
+      if (res.ok) {
+        localStorage.removeItem('sticky_pending_sync');
+        setPendingSync(false);
+        if (!silent) showToast(`☁️ クラウド共有保存完了（工番: ${cfg.activeProjectCode}）`);
+      } else {
+        localStorage.setItem('sticky_pending_sync', '1');
+        setPendingSync(true);
+        if (!silent) showToast('⏳ サーバー応答待機中（端末に保存済・復帰時に自動同期）');
       }
     } catch {
-      if (!silent) showToast('⏳ オフラインのためローカル保存しました');
+      localStorage.setItem('sticky_pending_sync', '1');
+      setPendingSync(true);
+      if (!silent) showToast('📵 オフライン保存完了（電波復帰時に自動でクラウド同期します）');
     } finally {
       setIsSyncing(false);
     }
@@ -689,7 +729,28 @@ export default function StickyBoardPage() {
       {/* 1段目：トップヘッダー（工番切替・他端末同期・SNS送信） */}
       <header className="h-12 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs shrink-0">📌 Sticky</span>
+          <input
+            value={cfg.boardName}
+            onChange={(e) => {
+              const next = { ...cfg, boardName: e.target.value };
+              setCfg(next);
+              try { localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(next)); } catch {}
+            }}
+            className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs w-28 sm:w-40 outline-none focus:ring-2 focus:ring-white shrink-0"
+            title="クリックしてボードタイトルを変更"
+          />
+          <span
+            className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+              !isOnline
+                ? 'bg-rose-900/90 text-rose-200 border border-rose-500'
+                : pendingSync
+                ? 'bg-amber-900/90 text-amber-200 border border-amber-500 animate-pulse'
+                : 'bg-emerald-950 text-emerald-300 border border-emerald-700/60'
+            }`}
+            title={!isOnline ? 'オフライン（端末保存中）' : pendingSync ? '未送信あり（自動同期待機中）' : 'オンライン同期OK'}
+          >
+            {!isOnline ? '📵圏外' : pendingSync ? '⏳同期待ち' : '📶OK'}
+          </span>
 
           {/* 工番セレクター */}
           <div className="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">
