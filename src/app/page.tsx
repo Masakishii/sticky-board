@@ -239,7 +239,7 @@ export default function StickyBoardPage() {
     boardName: '📌 現場・業務付箋ボード',
     projects: DEFAULT_PROJECTS,
     discordWebhookUrl: '',
-    serverApiUrl: '',
+    serverApiUrl: 'https://genba-sync.thanksadd.workers.dev',
     geminiApiKey: '',
     includeMascotInSns: true,
     includeSecretInSns: false,
@@ -276,6 +276,7 @@ export default function StickyBoardPage() {
     } catch {}
 
     fetchFromCloud(loadedCfg, true);
+    syncProjectsFromMaster(loadedCfg, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -325,6 +326,46 @@ export default function StickyBoardPage() {
       if (!silent) showToast('⏳ オフラインのためローカル保存しました');
     } finally {
       setIsSyncing(false);
+    }
+  };
+
+  // 工番システム（genba-sync-api の /api/sites）から工番マスタを自動取得・統合
+  const syncProjectsFromMaster = async (targetCfg: StickySyncConfig = cfg, silent = false) => {
+    const baseUrl = (targetCfg.serverApiUrl || 'https://genba-sync.thanksadd.workers.dev').replace(/\/+$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/api/sites`);
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.ok && Array.isArray(json.sites)) {
+        const masterProjects: ProjectCodeItem[] = json.sites
+          .filter((s: { kouban_no?: string; site_key?: string }) => (s.kouban_no || s.site_key || '').trim())
+          .map((s: { site_key?: string; kouban_no?: string; site_name?: string }) => ({
+            id: `site_${s.site_key || s.kouban_no}`,
+            code: (s.kouban_no || s.site_key || '').trim(),
+            name: (s.site_name || '名称未設定').trim(),
+          }));
+
+        if (masterProjects.length > 0) {
+          setCfg((prev) => {
+            const existingMap = new Map<string, ProjectCodeItem>();
+            // 工番システム側の最新リストを優先登録
+            masterProjects.forEach((mp) => existingMap.set(mp.code, mp));
+            // 手動追加したローカル工番も重複しなければ維持
+            prev.projects.forEach((lp) => {
+              if (!existingMap.has(lp.code)) existingMap.set(lp.code, lp);
+            });
+            const merged = Array.from(existingMap.values());
+            const nextCfg = { ...prev, projects: merged };
+            try {
+              localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(nextCfg));
+            } catch {}
+            return nextCfg;
+          });
+          if (!silent) showToast(`🏗️ 工番システムから ${masterProjects.length} 件の工番を同期しました！`);
+        }
+      }
+    } catch {
+      if (!silent) showToast('⚠️ 工番マスタの取得に失敗しました');
     }
   };
 
@@ -681,7 +722,7 @@ export default function StickyBoardPage() {
 
         <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold">
           <button
-            onClick={() => fetchFromCloud(cfg, false)}
+            onClick={() => { fetchFromCloud(cfg, false); syncProjectsFromMaster(cfg, true); }}
             disabled={isSyncing}
             className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 cursor-pointer"
             title="他端末の最新データを受信"
@@ -1240,6 +1281,12 @@ export default function StickyBoardPage() {
               </button>
             </div>
             <div className="p-4 space-y-3">
+              <button
+                onClick={() => syncProjectsFromMaster(cfg, false)}
+                className="w-full py-2 bg-cyan-700 hover:bg-cyan-600 text-white font-extrabold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow"
+              >
+                🔄 工番システム（genba-sync）から最新工番を取得
+              </button>
               <div className="space-y-2">
                 <input
                   value={newProjCode}
