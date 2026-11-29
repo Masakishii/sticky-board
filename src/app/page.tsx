@@ -1051,7 +1051,7 @@ export default function StickyBoardPage() {
             if (note.shape === 'pinned') shapeClass = 'rounded-md shadow-2xl';
             if (note.shape === 'speech') shapeClass = 'rounded-2xl shadow-xl';
             if (note.shape === 'index_tab') shapeClass = 'rounded-r-xl border-l-[12px] shadow-xl';
-            if (note.shape === 'cloud') shapeClass = 'rounded-[38px] border-dashed border-[3px] shadow-xl';
+            if (note.shape === 'cloud') shapeClass = 'border-transparent bg-transparent! shadow-none px-7 pt-9 pb-5';
             if (note.shape === 'circle') shapeClass = 'rounded-full aspect-square flex flex-col justify-center p-6 shadow-2xl';
 
             const textDecorClasses = [
@@ -1099,6 +1099,29 @@ export default function StickyBoardPage() {
                     style={{ borderTopColor: bg }}
                     className="absolute -bottom-3.5 left-8 w-0 h-0 border-t-[14px] border-x-[10px] border-x-transparent pointer-events-none"
                   />
+                )}
+
+                {note.shape === 'cloud' && (
+                  <svg
+                    viewBox="0 0 320 260"
+                    preserveAspectRatio="none"
+                    className="absolute -inset-x-3 -top-6 -bottom-2 w-[calc(100%+24px)] h-[calc(100%+32px)] pointer-events-none -z-10 drop-shadow-xl"
+                  >
+                    <path
+                      d="M 68 242
+                         C 22 242, 6 212, 12 178
+                         C 4 142, 26 110, 62 106
+                         C 68 54, 118 22, 168 38
+                         C 208 16, 264 42, 268 94
+                         C 304 102, 318 138, 308 174
+                         C 316 210, 294 242, 252 242
+                         Z"
+                      fill={bg}
+                      stroke={borderCol}
+                      strokeWidth="4"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 )}
 
                 
