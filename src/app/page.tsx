@@ -1112,7 +1112,7 @@ export default function StickyBoardPage() {
             if (note.shape === 'pinned') shapeClass = 'rounded-md shadow-2xl';
             if (note.shape === 'speech') shapeClass = 'rounded-2xl shadow-xl';
             if (note.shape === 'index_tab') shapeClass = 'rounded-r-xl border-l-[12px] shadow-xl';
-            if (note.shape === 'cloud') shapeClass = 'border-transparent bg-transparent! shadow-none px-7 pt-9 pb-5';
+            if (note.shape === 'cloud') shapeClass = 'border-transparent bg-transparent! shadow-none p-5';
             if (note.shape === 'circle') shapeClass = 'rounded-full aspect-square flex flex-col justify-center p-6 shadow-2xl';
 
             const textDecorClasses = [
@@ -1169,13 +1169,11 @@ export default function StickyBoardPage() {
                     className="absolute -inset-x-3 -top-6 -bottom-2 w-[calc(100%+24px)] h-[calc(100%+32px)] pointer-events-none -z-10 drop-shadow-xl"
                   >
                     <path
-                      d="M 68 242
-                         C 22 242, 6 212, 12 178
-                         C 4 142, 26 110, 62 106
-                         C 68 54, 118 22, 168 38
-                         C 208 16, 264 42, 268 94
-                         C 304 102, 318 138, 308 174
-                         C 316 210, 294 242, 252 242
+                      d="M 24 22
+                         Q 44 4, 64 22 Q 84 4, 104 22 Q 124 4, 144 22 Q 164 4, 184 22 Q 204 4, 224 22 Q 244 4, 264 22 Q 284 4, 298 22
+                         Q 318 40, 298 58 Q 318 76, 298 94 Q 318 112, 298 130 Q 318 148, 298 166 Q 318 184, 298 202 Q 318 220, 298 238
+                         Q 284 256, 264 238 Q 244 256, 224 238 Q 204 256, 184 238 Q 164 256, 144 238 Q 124 256, 104 238 Q 84 256, 64 238 Q 44 256, 24 238
+                         Q 4 220, 24 202 Q 4 184, 24 166 Q 4 148, 24 130 Q 4 112, 24 94 Q 4 76, 24 58 Q 4 40, 24 22
                          Z"
                       fill={bg}
                       stroke={borderCol}
