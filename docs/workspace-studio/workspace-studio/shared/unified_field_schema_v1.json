@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Unified Field Data Package v1.0",
+  "version": "1.0.0",
+  "description": "100% file-compatible data envelope across LogMemo, FieldNote, Drawing/Photo Ledger, and Mamezu Studio.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "package_type",
+    "exported_at",
+    "source_app",
+    "space",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "package_type": {
+      "type": "string",
+      "const": "field_record_bundle"
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_app": {
+      "type": "string",
+      "enum": [
+        "logmemo",
+        "fieldnote",
+        "drawing_ledger",
+        "mamezu_studio",
+        "detail_memo"
+      ]
+    },
+    "space": {
+      "type": "object",
+      "required": [
+        "site_key",
+        "site_name",
+        "category"
+      ],
+      "properties": {
+        "site_key": {
+          "type": "string"
+        },
+        "site_name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "private",
+            "common",
+            "site",
+            "deleted"
+          ]
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "record_id",
+          "created_at",
+          "updated_at",
+          "core"
+        ],
+        "properties": {
+          "record_id": {
+            "type": "string"
+          },
+          "parent_record_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "created_by_app": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "core": {
+            "type": "object"
+          },
+          "media": {
+            "type": "array"
+          },
+          "ai_analysis": {
+            "type": "object"
+          },
+          "extensions": {
+            "type": "object",
+            "description": "Preserved unknown fields across apps (fieldnote, drawing_ledger, mamezu_studio)"
+          }
+        }
+      }
+    }
+  }
+}
