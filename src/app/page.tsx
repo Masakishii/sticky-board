@@ -141,6 +141,36 @@ const DEFAULT_PROJECTS: ProjectCodeItem[] = [
 const STORAGE_BOARD_KEY = 'workspace_studio_sticky_board_v3';
 const STORAGE_CFG_KEY = 'workspace_studio_sticky_cfg_v3';
 
+const sanitizeStickyNotes = (rawNotes: any[]): any[] => {
+  if (!Array.isArray(rawNotes)) return [];
+  return rawNotes.map((n, idx) => ({
+    ...n,
+    id: n?.id || `stk_safe_${Date.now()}_${idx}`,
+    shape: n?.shape || 'pinned',
+    colorId: n?.colorId || 'lemon',
+    title: typeof n?.title === 'string' ? n.title : '無題メモ',
+    content: typeof n?.content === 'string' ? n.content : (typeof n?.body === 'string' ? n.body : ''),
+    textStyle: {
+      color: n?.textStyle?.color || '#422006',
+      fontSize: n?.textStyle?.fontSize || 'sm',
+      bold: n?.textStyle?.bold ?? true,
+      underline: n?.textStyle?.underline ?? false,
+      strike: n?.textStyle?.strike ?? false,
+      highlight: n?.textStyle?.highlight ?? false,
+    },
+    dateMode: n?.dateMode || 'none',
+    dateValue: n?.dateValue || '',
+    mascotId: n?.mascotId || 'black_cat',
+    secretComment: typeof n?.secretComment === 'string' ? n.secretComment : (typeof n?.secretMemo === 'string' ? n.secretMemo : ''),
+    secretTodos: Array.isArray(n?.secretTodos) ? n.secretTodos : [],
+    x: typeof n?.x === 'number' ? n.x : 40 + (idx % 3) * 280,
+    y: typeof n?.y === 'number' ? n.y : 40 + Math.floor(idx / 3) * 220,
+    rotate: typeof n?.rotate === 'number' ? n.rotate : 0,
+    updatedAt: n?.updatedAt || '',
+    version: typeof n?.version === 'number' ? n.version : 1,
+  }));
+};
+
 export default function StickyBoardPage() {
   const [notes, setNotes] = useState<StickyNoteItem[]>([
     {
@@ -271,7 +301,7 @@ export default function StickyBoardPage() {
       const savedBoard = localStorage.getItem(STORAGE_BOARD_KEY);
       if (savedBoard) {
         const parsed: StickyBoardPayload = JSON.parse(savedBoard);
-        if (parsed.notes) setNotes(parsed.notes);
+        if (parsed.notes) setNotes(sanitizeStickyNotes(parsed.notes));
         if (parsed.categories) setCategories(parsed.categories);
         if (parsed.projects?.length) setCfg((prev) => ({ ...prev, projects: parsed.projects }));
       }
@@ -356,7 +386,7 @@ export default function StickyBoardPage() {
         localStorage.removeItem('sticky_pending_sync');
         setPendingSync(false);
         if (resJson?.data?.notes && Array.isArray(resJson.data.notes)) {
-          setNotes(resJson.data.notes);
+          setNotes(sanitizeStickyNotes(resJson.data.notes));
           try { localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(resJson.data.notes)); } catch {}
         }
         if (resJson?.conflictCount > 0) {
@@ -428,7 +458,7 @@ export default function StickyBoardPage() {
         const json = await res.json();
         if (json.ok && json.data) {
           const remote: StickyBoardPayload = json.data;
-          if (Array.isArray(remote.notes)) setNotes(remote.notes);
+          if (Array.isArray(remote.notes)) setNotes(sanitizeStickyNotes(remote.notes));
           if (Array.isArray(remote.categories)) setCategories(remote.categories);
           if (Array.isArray(remote.projects) && remote.projects.length > 0) {
             setCfg((prev) => ({ ...prev, projects: remote.projects }));
@@ -477,12 +507,12 @@ export default function StickyBoardPage() {
       rotate: activeShape === 'pinned' ? (notes.length % 2 === 0 ? -1.2 : 1.2) : 0,
       updatedAt: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
     };
-    setNotes([...notes, newNote]);
+    setNotes(sanitizeStickyNotes([...notes, newNote]));
     setSelectedId(newNote.id);
   };
 
   const updateNote = (id: string, patch: Partial<StickyNoteItem>) => {
-    setNotes((prev) =>
+    setNotes(sanitizeStickyNotes((prev)) =>
       prev.map((n) =>
         n.id === id
           ? { ...n, ...patch, updatedAt: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) }
@@ -492,13 +522,13 @@ export default function StickyBoardPage() {
   };
 
   const updateTextStyle = (id: string, stylePatch: Partial<TextStyleConfig>) => {
-    setNotes((prev) =>
+    setNotes(sanitizeStickyNotes((prev)) =>
       prev.map((n) => (n.id === id ? { ...n, textStyle: { ...n.textStyle, ...stylePatch } } : n))
     );
   };
 
   const deleteNote = (id: string) => {
-    setNotes((prev) => prev.filter((n) => n.id !== id));
+    setNotes(sanitizeStickyNotes((prev)) => prev.filter((n) => n.id !== id));
     if (selectedId === id) setSelectedId('');
     showToast('🗑️ 付箋を削除しました');
   };
@@ -518,7 +548,7 @@ export default function StickyBoardPage() {
         rotate: 0,
       };
     });
-    setNotes(arranged);
+    setNotes(sanitizeStickyNotes(arranged));
     showToast('✨ 付箋を綺麗に自動整列しました');
   };
 
@@ -527,7 +557,7 @@ export default function StickyBoardPage() {
     e.stopPropagation();
     setSelectedId(note.id);
     setDraggingId(note.id);
-    setNotes((prev) => [...prev.filter((n) => n.id !== note.id), note]);
+    setNotes(sanitizeStickyNotes((prev)) => [...prev.filter((n) => n.id !== note.id), note]);
     dragRef.current = {
       id: note.id,
       startX: e.clientX,
@@ -547,7 +577,7 @@ export default function StickyBoardPage() {
       nx = Math.round(nx / 16) * 16;
       ny = Math.round(ny / 16) * 16;
     }
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, x: nx, y: ny } : n)));
+    setNotes(sanitizeStickyNotes((prev)) => prev.map((n) => (n.id === id ? { ...n, x: nx, y: ny } : n)));
   };
 
   const endDrag = () => {
